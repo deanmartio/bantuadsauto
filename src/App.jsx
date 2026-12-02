@@ -12,6 +12,8 @@ import { submitToKawanBantu } from './utils/submitService';
 import { newItem } from './utils/driveUtils';
 
 const STORAGE_KEY = 'bantuads_form_draft';
+// Set for as long as this browser tab lives (it survives a reload, not a new tab or visit).
+const TAB_KEY = 'bantuads_tab_open';
 let nextId = 1;
 
 function createEmptyRow() {
@@ -53,6 +55,13 @@ function loadDraft() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    // A form that was already sent only stays in edit mode in the tab it was sent from.
+    // Coming back later (new tab, new visit) means a new submission, so start blank;
+    // otherwise sending would replace the earlier submission in the tracker.
+    if (parsed.sentAs && !sessionStorage.getItem(TAB_KEY)) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
     if (parsed.adRows?.length) {
       parsed.adRows = parsed.adRows.map(migrateRow);
       // Ensure IDs don't collide with future createEmptyRow() calls
@@ -72,7 +81,12 @@ function saveDraft(ngoName, adRows, sentAs) {
 }
 
 export default function App() {
-  const draft = loadDraft();
+  const [draft] = useState(() => {
+    const d = loadDraft();
+    try { sessionStorage.setItem(TAB_KEY, '1'); } catch { /* storage blocked */ }
+    return d;
+  });
+  const [confirmNew, setConfirmNew] = useState(false); // "Buat Submission Baru" asked once before clearing
   const [screen, setScreen] = useState('form');
   const [ngoName, setNgoName] = useState(draft?.ngoName ?? '');
   const [adRows, setAdRows] = useState(draft?.adRows ?? [createEmptyRow()]);
@@ -234,6 +248,7 @@ export default function App() {
     setSentAs(null);
     setShowIssues(false);
     setCollapsedIds(new Set());
+    setConfirmNew(false);
     localStorage.removeItem(STORAGE_KEY);
     setScreen('form');
   }
@@ -259,10 +274,34 @@ export default function App() {
                 {sentAs && (
                   <div className="leaf flex items-start gap-3 px-5 py-4" role="status">
                     <Icon name="info" className="w-5 h-5 text-plum-deep mt-0.5 shrink-0" />
-                    <p className="text-sm text-ink leading-relaxed">
-                      Kamu sedang mengedit submission <span className="font-mono font-medium">{sentAs.submissionId}</span> yang sudah terkirim.
-                      Kalau dikirim lagi, versi baru ini yang dipakai tim KawanBantu.
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-ink leading-relaxed">
+                        Kamu sedang mengedit submission <span className="font-mono font-medium">{sentAs.submissionId}</span> yang sudah terkirim.
+                        Kalau dikirim lagi, versi baru ini yang dipakai tim KawanBantu.
+                      </p>
+                      {confirmNew ? (
+                        <div className="mt-3 border-t border-line pt-3">
+                          <p className="text-sm text-ink leading-relaxed">
+                            Form akan dikosongkan. Submission <span className="font-mono">{sentAs.submissionId}</span> tetap aman di tim KawanBantu.
+                          </p>
+                          <div className="flex flex-wrap gap-2 mt-2.5">
+                            <button type="button" onClick={handleStartOver} className="btn-primary !py-2 !px-4 text-sm">
+                              Ya, kosongkan form
+                            </button>
+                            <button type="button" onClick={() => setConfirmNew(false)} className="btn-ghost !py-2 !px-4 text-sm">
+                              Batal
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-2.5">
+                          <p className="text-[13px] text-ink-soft">Mau kirim kampanye lain?</p>
+                          <button type="button" onClick={() => setConfirmNew(true)} className="btn-secondary !py-2 !px-4 text-sm mt-2">
+                            <Icon name="plus" /> Buat Submission Baru
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
                 <TopFields
