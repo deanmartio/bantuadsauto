@@ -76,12 +76,13 @@ export default function AdRow({ row, index, totalRows, isDuplicate, issues, show
   const primaryLength = [...(row.primaryText || '')].length;
 
   return (
+    // Never name card elements "ad-1", "ad-2"...: ad blockers hide those ids, which made every card vanish.
     <section
-      id={`ad-${row.id}`}
+      id={`kartu-${row.id}`}
       onFocusCapture={onActivate}
       onPointerDown={onActivate}
       className={`leaf scroll-mt-6 ${active ? 'leaf-active' : ''}`}
-      aria-labelledby={`ad-${row.id}-title`}
+      aria-labelledby={`kartu-${row.id}-title`}
     >
       {/* Card head: big number, name, what it holds, status, actions */}
       <div className={`flex items-center gap-3 sm:gap-4 px-5 sm:px-7 ${collapsed ? 'py-4' : 'pt-6 pb-2'}`}>
@@ -90,12 +91,12 @@ export default function AdRow({ row, index, totalRows, isDuplicate, issues, show
           onClick={onToggleCollapse}
           className="flex-1 min-w-0 flex items-center gap-3 sm:gap-4 text-left"
           aria-expanded={!collapsed}
-          aria-controls={`ad-${row.id}-body`}
+          aria-controls={`kartu-${row.id}-body`}
         >
           <span className={`font-extrabold tracking-[-0.04em] leading-none shrink-0 tabular-nums transition-colors duration-200 ${
             collapsed ? 'text-[1.75rem]' : 'text-[2.375rem]'} ${active ? 'text-brand-deep' : 'text-ink-faint'}`}>{number}</span>
           <span className="min-w-0">
-            <span id={`ad-${row.id}-title`} className="block text-[19px] font-bold text-ink tracking-[-0.01em] truncate">
+            <span id={`kartu-${row.id}-title`} className="block text-[19px] font-bold text-ink tracking-[-0.01em] truncate">
               {row.adName.trim() || `Iklan ${number}`}
             </span>
             <span className="block text-[13px] text-ink-soft truncate">
@@ -129,7 +130,7 @@ export default function AdRow({ row, index, totalRows, isDuplicate, issues, show
       </div>
 
       {!collapsed && (
-        <div id={`ad-${row.id}-body`} className="px-5 sm:px-7 pt-4 pb-7 flex flex-col gap-8">
+        <div id={`kartu-${row.id}-body`} className="px-5 sm:px-7 pt-4 pb-7 flex flex-col gap-8">
           {/* 1. Info iklan */}
           <Part title="Info iklan" note="Nama iklan dan ke mana donatur diarahkan.">
             <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
