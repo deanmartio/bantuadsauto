@@ -4,6 +4,7 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3',
   x: 'M6 6l12 12M18 6L6 18',
+  reset: 'M4 4v5h5M4.6 15a8 8 0 101.9-8.3L4 9',
   check: 'M5 13l4 4L19 7',
   chevronDown: 'M6 9l6 6 6-6',
   chevronUp: 'M18 15l-6-6-6 6',

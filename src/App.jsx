@@ -63,15 +63,27 @@ function loadDraft() {
       return null;
     }
     if (parsed.adRows?.length) {
-      parsed.adRows = parsed.adRows.map(migrateRow);
-      // Ensure IDs don't collide with future createEmptyRow() calls
-      const maxId = Math.max(...parsed.adRows.map(r => r.id ?? 0));
-      nextId = maxId + 1;
+      let rows = parsed.adRows.map(migrateRow);
+      // Versions before Dec 2026 could give two cards the same id when "Tambah Iklan" was
+      // clicked quickly. Cards sharing an id confuse the screen: some are not drawn at all,
+      // yet still count (a lone card numbered 18, with 17 "belum lengkap" ads nobody can see).
+      // Cards with nothing typed in them carry no work, so drop them while any card has content.
+      const filled = rows.filter(r => !isBlankRow(r));
+      if (filled.length) rows = filled;
+      else rows = rows.slice(0, 1);
+      // Fresh, unique ids every load; they only live in this browser.
+      parsed.adRows = rows.map((r, i) => ({ ...r, id: i + 1 }));
+      nextId = rows.length + 1;
     }
     return parsed;
   } catch {
     return null;
   }
+}
+
+function isBlankRow(row) {
+  return !row.adName?.trim() && !row.campaignLink?.trim() && !(row.items || []).some(i => i.link?.trim())
+    && !row.primaryText?.trim() && !row.headline?.trim();
 }
 
 function saveDraft(ngoName, adRows, sentAs) {
@@ -87,9 +99,10 @@ export default function App() {
     return d;
   });
   const [confirmNew, setConfirmNew] = useState(false); // "Buat Submission Baru" asked once before clearing
+  const [confirmReset, setConfirmReset] = useState(false); // "Reset Form" asked once before clearing
   const [screen, setScreen] = useState('form');
   const [ngoName, setNgoName] = useState(draft?.ngoName ?? '');
-  const [adRows, setAdRows] = useState(draft?.adRows ?? [createEmptyRow()]);
+  const [adRows, setAdRows] = useState(() => draft?.adRows ?? [createEmptyRow()]);
   const [exportedFiles, setExportedFiles] = useState(null); // { zipFilename, xlsxFilename, pyFilename }
   const [submission, setSubmission] = useState(null); // { submissionId, receivedAt } after "Kirim ke KawanBantu"
   const lastZipRef = useRef(null); // the ZIP already downloaded, reused when re-sending after a failure
@@ -129,11 +142,13 @@ export default function App() {
   }, []);
 
   const handleAddRow = useCallback(() => {
+    // Never reuse an id that is already on screen, however fast the button is pressed.
+    nextId = Math.max(nextId, ...adRows.map(r => r.id + 1));
     const row = createEmptyRow();
     setAdRows(prev => [...prev, row]);
     setActiveRowId(row.id);
     requestAnimationFrame(() => document.getElementById(`ad-${row.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  }, []);
+  }, [adRows]);
 
   const issues = getIssues(ngoName, adRows);
   const hasErrors = issues.length > 0;
@@ -249,6 +264,8 @@ export default function App() {
     setShowIssues(false);
     setCollapsedIds(new Set());
     setConfirmNew(false);
+    setConfirmReset(false);
+    setActiveRowId(null);
     localStorage.removeItem(STORAGE_KEY);
     setScreen('form');
   }
@@ -265,10 +282,32 @@ export default function App() {
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_420px] lg:gap-9 items-start">
               <div className="flex flex-col gap-6 min-w-0">
                 <div className="max-w-3xl">
-                  <h1 className="text-[2rem] sm:text-[2.5rem] leading-[1.05] font-extrabold text-ink tracking-[-0.035em]">Submission Iklan</h1>
+                  <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                    <h1 className="text-[2rem] sm:text-[2.5rem] leading-[1.05] font-extrabold text-ink tracking-[-0.035em]">Submission Iklan</h1>
+                    {!confirmReset && (
+                      <button type="button" onClick={() => setConfirmReset(true)} className="btn-ghost !py-2 !px-3 text-sm">
+                        <Icon name="reset" /> Reset Form
+                      </button>
+                    )}
+                  </div>
                   <p className="text-[15px] text-ink-soft mt-3 leading-relaxed max-w-xl">
                     Satu iklan untuk satu cerita; setiap video, gambar atau postingan di dalamnya jadi 1 iklan di Meta.
                   </p>
+                  {confirmReset && (
+                    <div className="leaf mt-4 px-5 py-4" role="alertdialog" aria-label="Reset form">
+                      <p className="text-sm text-ink leading-relaxed">
+                        Semua isi form dihapus dan kembali seperti awal. Submission yang sudah terkirim tetap aman di tim KawanBantu.
+                      </p>
+                      <div className="flex flex-wrap gap-2 mt-2.5">
+                        <button type="button" onClick={handleStartOver} className="btn-primary !py-2 !px-4 text-sm">
+                          Ya, reset form
+                        </button>
+                        <button type="button" onClick={() => setConfirmReset(false)} className="btn-ghost !py-2 !px-4 text-sm">
+                          Batal
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {sentAs && (
