@@ -3,12 +3,12 @@ import { isPostLink, itemKind, needsAdText } from './driveUtils';
 // DOM ids for every field that can be missing, so the "belum lengkap" guide can jump to it.
 export const fieldId = {
   ngoName: () => 'field-ngo-name',
-  adName: row => `field-ad-${row.id}-name`,
-  campaignLink: row => `field-ad-${row.id}-link`,
-  item: (row, li) => `field-ad-${row.id}-item-${li}`,
-  newLink: row => `field-ad-${row.id}-new-link`,
-  primaryText: row => `field-ad-${row.id}-primary`,
-  headline: row => `field-ad-${row.id}-headline`,
+  adName: row => `field-kartu-${row.id}-name`,
+  campaignLink: row => `field-kartu-${row.id}-link`,
+  item: (row, li) => `field-kartu-${row.id}-item-${li}`,
+  newLink: row => `field-kartu-${row.id}-new-link`,
+  primaryText: row => `field-kartu-${row.id}-primary`,
+  headline: row => `field-kartu-${row.id}-headline`,
 };
 
 // Every problem that blocks sending, with the field it belongs to.

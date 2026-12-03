@@ -147,7 +147,7 @@ export default function App() {
     const row = createEmptyRow();
     setAdRows(prev => [...prev, row]);
     setActiveRowId(row.id);
-    requestAnimationFrame(() => document.getElementById(`ad-${row.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => document.getElementById(`kartu-${row.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }, [adRows]);
 
   const issues = getIssues(ngoName, adRows);
@@ -159,7 +159,7 @@ export default function App() {
   function jumpToRow(rowId) {
     setActiveRowId(rowId);
     if (collapsedIds.has(rowId)) toggleCollapse(rowId);
-    requestAnimationFrame(() => document.getElementById(`ad-${rowId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => document.getElementById(`kartu-${rowId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   function toggleCollapse(rowId) {
