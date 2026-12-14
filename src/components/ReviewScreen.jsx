@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { getDuplicateAdNames } from '../utils/validation';
 import { getSubmissionSummary } from '../utils/zipGenerator';
-import { getExpandedAds, getInstagramPosts, getLocalDateString, needsAdText } from '../utils/driveUtils';
+import { getExpandedAds, getInstagramPosts, getLocalDateString, needsAdText, normalizeIgHandle } from '../utils/driveUtils';
 import { isSubmitEnabled } from '../utils/submitService';
 import { Icon, Fig } from './ui';
 import SendProgress from './SendProgress';
@@ -9,7 +9,7 @@ import CollabStep from './CollabGuide';
 
 const MODE_LABEL = { drive: 'File dari Google Drive', existing_post: 'Postingan yang sudah ada', mixed: 'Drive dan postingan' };
 
-export default function ReviewScreen({ ngoName, adRows, onBack, onExport, onSubmit, onContinueWithoutSend, onSetCollab }) {
+export default function ReviewScreen({ ngoName, igHandle, adRows, onBack, onExport, onSubmit, onContinueWithoutSend, onSetCollab }) {
   const duplicateNames = getDuplicateAdNames(adRows);
   const summary = getSubmissionSummary(adRows);
   const canSubmit = isSubmitEnabled();
@@ -56,9 +56,10 @@ export default function ReviewScreen({ ngoName, adRows, onBack, onExport, onSubm
       </div>
 
       <section className="leaf p-5 mb-4">
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
+        <dl className="grid grid-cols-2 sm:grid-cols-5 gap-x-6 gap-y-4">
           {[
             ['NGO', ngoName],
+            ['Instagram', `@${normalizeIgHandle(igHandle)}`],
             ['Iklan di Meta', String(summary.adCount)],
             ['Sumber', MODE_LABEL[summary.mode]],
             ['Tanggal', getLocalDateString()],

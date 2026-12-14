@@ -1,8 +1,9 @@
-import { isPostLink, itemKind, needsAdText } from './driveUtils';
+import { isIgHandle, isPostLink, itemKind, needsAdText } from './driveUtils';
 
 // DOM ids for every field that can be missing, so the "belum lengkap" guide can jump to it.
 export const fieldId = {
   ngoName: () => 'field-ngo-name',
+  igHandle: () => 'field-ngo-instagram',
   adName: row => `field-kartu-${row.id}-name`,
   campaignLink: row => `field-kartu-${row.id}-link`,
   item: (row, li) => `field-kartu-${row.id}-item-${li}`,
@@ -13,11 +14,14 @@ export const fieldId = {
 
 // Every problem that blocks sending, with the field it belongs to.
 // Each issue: { id, rowId, message } where id is the DOM id of the field.
-export function getIssues(ngoName, adRows) {
+export function getIssues(ngoName, adRows, igHandle) {
   const issues = [];
   const add = (id, rowId, message) => issues.push({ id, rowId, message });
 
   if (!ngoName.trim()) add(fieldId.ngoName(), null, 'Nama NGO wajib diisi.');
+  // Required since 2026-12-15 (Dean): the pipeline makes the Partnership Ad with this account.
+  if (!(igHandle || '').trim()) add(fieldId.igHandle(), null, 'Akun Instagram NGO wajib diisi.');
+  else if (!isIgHandle(igHandle)) add(fieldId.igHandle(), null, 'Akun Instagram belum benar. Tulis nama akunnya saja, contoh: @yayasanpeduli.');
   if (adRows.length === 0) add(null, null, 'Minimal 1 iklan harus ditambahkan.');
 
   adRows.forEach((row, i) => {
@@ -47,8 +51,8 @@ export function getIssues(ngoName, adRows) {
   return issues;
 }
 
-export function validate(ngoName, adRows) {
-  const errors = getIssues(ngoName, adRows).map(i => i.message);
+export function validate(ngoName, adRows, igHandle) {
+  const errors = getIssues(ngoName, adRows, igHandle).map(i => i.message);
   return { errors, hasDuplicates: getDuplicateAdNames(adRows).size > 0 };
 }
 

@@ -4,7 +4,7 @@ import TopFields from './components/TopFields';
 import AdTable from './components/AdTable';
 import ReviewScreen from './components/ReviewScreen';
 import SuccessScreen from './components/SuccessScreen';
-import { getIssues } from './utils/validation';
+import { fieldId, getIssues } from './utils/validation';
 import SidePanel from './components/SidePanel';
 import { Icon } from './components/ui';
 import { generateExportZip, bytesToBase64, getSubmissionSummary } from './utils/zipGenerator';
@@ -86,9 +86,9 @@ function isBlankRow(row) {
     && !row.primaryText?.trim() && !row.headline?.trim();
 }
 
-function saveDraft(ngoName, adRows, sentAs) {
+function saveDraft(ngoName, igHandle, adRows, sentAs) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ngoName, adRows, sentAs }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ngoName, igHandle, adRows, sentAs }));
   } catch { /* quota exceeded — fail silently */ }
 }
 
@@ -102,6 +102,7 @@ export default function App() {
   const [confirmReset, setConfirmReset] = useState(false); // "Reset Form" asked once before clearing
   const [screen, setScreen] = useState('form');
   const [ngoName, setNgoName] = useState(draft?.ngoName ?? '');
+  const [igHandle, setIgHandle] = useState(draft?.igHandle ?? ''); // NGO's Instagram, as typed
   const [adRows, setAdRows] = useState(() => draft?.adRows ?? [createEmptyRow()]);
   const [exportedFiles, setExportedFiles] = useState(null); // { zipFilename, xlsxFilename, pyFilename }
   const [submission, setSubmission] = useState(null); // { submissionId, receivedAt } after "Kirim ke KawanBantu"
@@ -118,11 +119,12 @@ export default function App() {
 
   // Auto-save draft on every change
   useEffect(() => {
-    saveDraft(ngoName, adRows, sentAs);
-  }, [ngoName, adRows, sentAs]);
+    saveDraft(ngoName, igHandle, adRows, sentAs);
+  }, [ngoName, igHandle, adRows, sentAs]);
 
   function handleTopChange(field, value) {
     if (field === 'ngoName') setNgoName(value);
+    if (field === 'igHandle') setIgHandle(value);
   }
 
   const handleUpdateRow = useCallback((index, updatedRow) => {
@@ -150,7 +152,8 @@ export default function App() {
     requestAnimationFrame(() => document.getElementById(`kartu-${row.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }, [adRows]);
 
-  const issues = getIssues(ngoName, adRows);
+  const issues = getIssues(ngoName, adRows, igHandle);
+  const igIssue = issues.find(i => i.id === fieldId.igHandle());
   const hasErrors = issues.length > 0;
 
   const currentRowId = adRows.some(r => r.id === activeRowId) ? activeRowId : adRows[0]?.id;
@@ -202,7 +205,7 @@ export default function App() {
   }
 
   async function handleExport() {
-    const { blob: zipBlob, filename: zipFilename, xlsxFilename, pyFilename } = await generateExportZip(ngoName, adRows);
+    const { blob: zipBlob, filename: zipFilename, xlsxFilename, pyFilename } = await generateExportZip(ngoName, adRows, igHandle);
 
     triggerDownload(zipBlob, zipFilename);
 
@@ -218,7 +221,7 @@ export default function App() {
     let zip = retry ? lastZipRef.current : null;
     if (!zip) {
       onStage('prepare');
-      zip = await generateExportZip(ngoName, adRows);
+      zip = await generateExportZip(ngoName, adRows, igHandle);
       lastZipRef.current = zip;
       triggerDownload(zip.blob, zip.filename);
     }
@@ -250,13 +253,14 @@ export default function App() {
   }
 
   async function handleReDownload() {
-    const { blob: zipBlob, filename: zipFilename } = await generateExportZip(ngoName, adRows);
+    const { blob: zipBlob, filename: zipFilename } = await generateExportZip(ngoName, adRows, igHandle);
     triggerDownload(zipBlob, zipFilename);
   }
 
   function handleStartOver() {
     nextId = 1;
     setNgoName('');
+    setIgHandle('');
     setAdRows([createEmptyRow()]);
     setExportedFiles(null);
     setSubmission(null);
@@ -345,8 +349,10 @@ export default function App() {
                 )}
                 <TopFields
                   ngoName={ngoName}
+                  igHandle={igHandle}
                   onChange={handleTopChange}
                   error={showIssues && !ngoName.trim() ? 'Nama NGO wajib diisi.' : null}
+                  igError={showIssues && igIssue ? igIssue.message : null}
                 />
                 <AdTable
                   adRows={adRows}
@@ -381,6 +387,7 @@ export default function App() {
         {screen === 'review' && (
           <ReviewScreen
             ngoName={ngoName}
+            igHandle={igHandle}
             adRows={adRows}
             onBack={() => setScreen('form')}
             onExport={handleExport}

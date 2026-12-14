@@ -116,3 +116,19 @@ export function getLocalDateString() {
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
+
+// The NGO's own Instagram account, used as the creator of its Partnership Ads. NGOs type it in many
+// shapes ("@nama", "nama", "instagram.com/nama/?hl=id"): keep only the account name, lower case.
+export function normalizeIgHandle(raw) {
+  return (raw || '').trim()
+    .replace(/^(https?:\/\/)?(www\.|m\.)?instagram\.com\//i, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/^@+/, '')
+    .toLowerCase();
+}
+
+// Instagram account names: letters, digits, dot and underscore, at most 30, no double dot.
+export function isIgHandle(raw) {
+  const h = normalizeIgHandle(raw);
+  return /^[a-z0-9._]{1,30}$/.test(h) && !h.includes('..') && !h.startsWith('.') && !h.endsWith('.');
+}
