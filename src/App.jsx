@@ -5,6 +5,7 @@ import AdTable from './components/AdTable';
 import ReviewScreen from './components/ReviewScreen';
 import SuccessScreen from './components/SuccessScreen';
 import { fieldId, getIssues } from './utils/validation';
+import { useFolderChecks } from './utils/folderService';
 import SidePanel from './components/SidePanel';
 import { Icon } from './components/ui';
 import { generateExportZip, bytesToBase64, getSubmissionSummary } from './utils/zipGenerator';
@@ -152,6 +153,7 @@ export default function App() {
     requestAnimationFrame(() => document.getElementById(`kartu-${row.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }, [adRows]);
 
+  useFolderChecks(); // folder answers change the list of problems below
   const issues = getIssues(ngoName, adRows, igHandle);
   const igIssue = issues.find(i => i.id === fieldId.igHandle());
   const hasErrors = issues.length > 0;

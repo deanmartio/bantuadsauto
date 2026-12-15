@@ -72,10 +72,10 @@ export default function SuccessScreen({ ngoName, igHandle, exportedFiles, submis
           can accept it. Without it the ads run as @kawanbantu only. */}
       <section className="rounded-2xl bg-brand-tint px-6 py-5 mb-8" aria-labelledby="partnership-heading">
         <h2 id="partnership-heading" className="text-sm font-bold text-ink mb-1">
-          {submitted ? 'Satu hal dari kamu: terima izin Partnership Ads' : 'Jangan lupa: terima izin Partnership Ads'}
+          {submitted ? 'Satu hal dari kamu: terima permintaan Partnership Ads' : 'Jangan lupa: terima permintaan Partnership Ads'}
         </h2>
         <p className="text-sm text-ink-soft leading-relaxed">
-          Tim KawanBantu akan mengirim permintaan izin Partnership Ads ke akun Instagram{' '}
+          Tim KawanBantu akan mengirim permintaan Partnership Ads ke akun Instagram{' '}
           {handle ? <span className="font-semibold text-ink">@{handle}</span> : 'NGO-mu'}. Mohon diterima, supaya
           iklan tampil atas nama NGO-mu bersama @kawanbantu. Kalau dulu sudah pernah menerima, tidak perlu apa-apa lagi.
         </p>

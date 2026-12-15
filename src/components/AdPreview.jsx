@@ -137,7 +137,7 @@ export default function AdPreview({ ngoName, row }) {
               </p>
             </div>
             <span className="shrink-0 text-[11px] font-semibold bg-paper-deep text-ink rounded-md px-2 py-1.5">
-              Pelajari Selengkapnya
+              Lihat Detail
             </span>
           </div>
         </div>
