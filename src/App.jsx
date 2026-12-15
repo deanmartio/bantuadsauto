@@ -400,6 +400,7 @@ export default function App() {
         {screen === 'success' && (
           <SuccessScreen
             ngoName={ngoName}
+            igHandle={igHandle}
             exportedFiles={exportedFiles}
             submission={submission}
             onStartOver={handleStartOver}
