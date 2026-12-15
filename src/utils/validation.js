@@ -1,4 +1,4 @@
-import { isFolderLink, isIgHandle, isIgPostLike, isPostLink, itemKind, needsAdText, normalizeIgHandle, KAWANBANTU_IG } from './driveUtils';
+import { buildAdName, driveItemId, getExpandedAds, isFolderLink, isGoogleNonDrive, isIgHandle, isIgPostLike, isNonIgLink, isPostLink, itemKind, needsAdText, normalizeIgHandle, KAWANBANTU_IG } from './driveUtils';
 import { folderCheck } from './folderService';
 
 // DOM ids for every field that can be missing, so the "belum lengkap" guide can jump to it.
@@ -22,10 +22,15 @@ export function getIssues(ngoName, adRows, igHandle) {
   if (!ngoName.trim()) add(fieldId.ngoName(), null, 'Nama NGO wajib diisi.');
   // Required since 2026-12-15 (Dean): the pipeline makes the Partnership Ad with this account.
   if (!(igHandle || '').trim()) add(fieldId.igHandle(), null, 'Akun Instagram NGO wajib diisi.');
+  else if (isNonIgLink(igHandle)) add(fieldId.igHandle(), null, 'Ini bukan link Instagram. Tulis nama akun Instagram NGO-mu, contoh: @yayasanpeduli.');
   else if (isIgPostLike(igHandle)) add(fieldId.igHandle(), null, 'Ini link postingan, bukan akun. Tulis nama akun Instagram NGO-mu, contoh: @yayasanpeduli.');
   else if (normalizeIgHandle(igHandle) === KAWANBANTU_IG) add(fieldId.igHandle(), null, 'Tulis akun Instagram NGO-mu sendiri, bukan @kawanbantu.');
   else if (!isIgHandle(igHandle)) add(fieldId.igHandle(), null, 'Akun Instagram belum benar. Tulis nama akunnya saja, contoh: @yayasanpeduli.');
   if (adRows.length === 0) add(null, null, 'Minimal 1 iklan harus ditambahkan.');
+
+  // Where each Drive file or folder is used, to catch the same one twice: each use starts from the
+  // folder's first file, so two uses send the same files and the processing blocks the submission.
+  const driveUses = new Map();
 
   adRows.forEach((row, i) => {
     const n = i + 1;
@@ -40,8 +45,13 @@ export function getIssues(ngoName, adRows, igHandle) {
       const where = `Iklan ${n}, konten ${li + 1}`;
       const kind = itemKind(item.link);
       if (kind === 'empty') add(id, row.id, `${where}: Link belum diisi.`);
+      else if (kind === 'unknown' && isGoogleNonDrive(item.link)) add(id, row.id, `${where}: Ini link Google Docs/Sheets/Forms, bukan file Drive. Buka video atau gambarnya di Google Drive, lalu salin link-nya.`);
       else if (kind === 'unknown') add(id, row.id, `${where}: Tempel link Google Drive, Instagram atau Facebook.`);
+      else if (kind === 'drive' && !driveItemId(item.link)) add(id, row.id, `${where}: Link Google Drive belum lengkap. Salin lagi lewat tombol Bagikan di Drive.`);
       else if (kind === 'post' && !isPostLink(item.link)) add(id, row.id, `${where}: Link postingan Instagram/Facebook belum lengkap.`);
+      else if (kind === 'drive' && driveUses.has(driveItemId(item.link))) {
+        add(id, row.id, `${where}: ${isFolderLink(item.link) ? 'Folder' : 'File'} ini sudah dipakai di ${driveUses.get(driveItemId(item.link))}. Setiap file atau folder cukup dipakai sekali.`);
+      }
       else if (kind === 'drive' && isFolderLink(item.link)) {
         // A folder that is empty, not shared or holds fewer files than written stops the processing later,
         // so it is fixed here, before sending.
@@ -56,11 +66,32 @@ export function getIssues(ngoName, adRows, igHandle) {
       }
     });
 
+    items.forEach((item, li) => {
+      const key = itemKind(item.link) === 'drive' && driveItemId(item.link);
+      if (key && !driveUses.has(key)) driveUses.set(key, `Iklan ${n}, konten ${li + 1}`);
+    });
+
     // Posts keep their own caption; the text is only for Drive files.
     if (needsAdText(row)) {
       if (!row.primaryText.trim()) add(fieldId.primaryText(row), row.id, `Iklan ${n}: Primary text wajib diisi.`);
       if (!row.headline.trim()) add(fieldId.headline(row), row.id, `Iklan ${n}: Headline wajib diisi.`);
     }
+  });
+
+  // Every ad name Meta will get must be unique: a card "Abah" with 2 files gives "Abah 1" and "Abah 2",
+  // which clash with another card named "Abah 1" (QA 2026-12-16). Same-name cards are shown by getDuplicateAdNames.
+  const seen = new Map();
+  adRows.forEach((row, i) => {
+    const ads = getExpandedAds(row);
+    ads.forEach((_, k) => {
+      const name = buildAdName(row.adName.trim(), k, ads.length).toLowerCase();
+      if (!row.adName.trim()) return;
+      const first = seen.get(name);
+      if (first && first.rowIndex !== i && adRows[first.rowIndex].adName.trim().toLowerCase() !== row.adName.trim().toLowerCase()) {
+        add(fieldId.adName(row), row.id, `Iklan ${i + 1}: nama "${buildAdName(row.adName.trim(), k, ads.length)}" sama dengan iklan dari kartu ${first.rowIndex + 1}. Ganti nama salah satu kartu.`);
+      }
+      if (!first) seen.set(name, { rowIndex: i });
+    });
   });
 
   return issues;
