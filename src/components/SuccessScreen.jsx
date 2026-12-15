@@ -1,4 +1,6 @@
 import { Icon, Fig } from './ui';
+import { CopyHandle } from './CollabGuide';
+import { normalizeIgHandle, isIgHandle } from '../utils/driveUtils';
 
 // The teller's validation stamp: violet double ring carrying the submission number and the
 // receipt date, both from the server (WIB), so they always agree with each other.
@@ -16,8 +18,9 @@ function Stamp({ submission }) {
   );
 }
 
-export default function SuccessScreen({ ngoName, exportedFiles, submission, onStartOver, onEdit, onReDownload }) {
+export default function SuccessScreen({ ngoName, igHandle, exportedFiles, submission, onStartOver, onEdit, onReDownload }) {
   const submitted = Boolean(submission);
+  const handle = isIgHandle(igHandle) ? normalizeIgHandle(igHandle) : '';
 
   return (
     <div className="max-w-xl mx-auto pt-4 sm:pt-8 pb-24">
@@ -65,11 +68,22 @@ export default function SuccessScreen({ ngoName, exportedFiles, submission, onSt
         )}
       </section>
 
-      <section className="rounded-2xl bg-brand-tint px-6 py-5 mb-8">
-        <h2 className="text-sm font-bold text-ink mb-1">{submitted ? 'Satu hal dari kamu' : 'Jangan lupa'}</h2>
+      {/* Partnership Ads permission (Dean, 2026-12-15): KawanBantu sends the request from Meta, only the NGO
+          can accept it. Without it the ads run as @kawanbantu only. */}
+      <section className="rounded-2xl bg-brand-tint px-6 py-5 mb-8" aria-labelledby="partnership-heading">
+        <h2 id="partnership-heading" className="text-sm font-bold text-ink mb-1">
+          {submitted ? 'Satu hal dari kamu: terima permintaan Partnership Ads' : 'Jangan lupa: terima permintaan Partnership Ads'}
+        </h2>
         <p className="text-sm text-ink-soft leading-relaxed">
-          Terima permintaan Partnership Ads dari @kawanbantu di Instagram, supaya iklan bisa jalan dengan identitas NGO-mu.
+          Tim KawanBantu akan mengirim permintaan Partnership Ads ke akun Instagram{' '}
+          {handle ? <span className="font-semibold text-ink">@{handle}</span> : 'NGO-mu'}. Mohon diterima, supaya
+          iklan tampil atas nama NGO-mu bersama @kawanbantu. Kalau dulu sudah pernah menerima, tidak perlu apa-apa lagi.
         </p>
+        <ol className="list-decimal pl-5 mt-3 space-y-1 text-sm text-ink-soft leading-relaxed">
+          <li>Buka Instagram{handle ? <> dengan akun <span className="font-medium text-ink">@{handle}</span></> : ''}.</li>
+          <li>Cek notifikasi, atau buka Pengaturan, lalu Konten bermerek, lalu Izin iklan kemitraan.</li>
+          <li>Setujui permintaan dari <CopyHandle className="align-middle" /></li>
+        </ol>
       </section>
 
       <div className="flex flex-col gap-2.5">

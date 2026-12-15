@@ -116,3 +116,30 @@ export function getLocalDateString() {
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
+
+// The NGO's own Instagram account, used as the creator of its Partnership Ads. NGOs type it in many
+// shapes ("@nama", "nama", "instagram.com/nama/?hl=id"): keep only the account name, lower case.
+export function normalizeIgHandle(raw) {
+  return (raw || '').trim()
+    .replace(/^(https?:\/\/)?(www\.|m\.)?instagram\.com\//i, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/^@+/, '')
+    .toLowerCase();
+}
+
+// First part of an Instagram link that is a post, reel, story or page, never an account: a pasted post
+// link would otherwise read as the account "p" (found 2026-12-15). Keep in step with pipeline.py.
+export const IG_NOT_ACCOUNTS = ['p', 'reel', 'reels', 'tv', 'stories', 's', 'explore', 'accounts', 'direct', 'share', 'about', 'legal', 'developer'];
+
+// The link or name the NGO typed is a post/reel/story link, not its account.
+export function isIgPostLike(raw) {
+  return IG_NOT_ACCOUNTS.includes(normalizeIgHandle(raw));
+}
+
+// Instagram account names: letters, digits, dot and underscore, at most 30, no double dot.
+// Never our own account and never a post link.
+export function isIgHandle(raw) {
+  const h = normalizeIgHandle(raw);
+  return /^[a-z0-9._]{1,30}$/.test(h) && !h.includes('..') && !h.startsWith('.') && !h.endsWith('.')
+    && !IG_NOT_ACCOUNTS.includes(h) && h !== KAWANBANTU_IG;
+}

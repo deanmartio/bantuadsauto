@@ -27,7 +27,8 @@ var CONFIG = {
   DATE_TOLERANCE_DAYS: 3,
 };
 
-var STATUSES = ['Received', 'Processed', 'Ready to publish', 'Published', 'Problem'];
+// TEST (Dean, 2026-12-15): test submissions, e.g. sent from a local copy of the app; never processed.
+var STATUSES = ['Received', 'Processed', 'Ready to publish', 'Published', 'Problem', 'TEST'];
 var MODES = ['drive', 'existing_post', 'mixed'];
 
 // The first 8 columns are the tracker Dean asked for; the last 4 are what the

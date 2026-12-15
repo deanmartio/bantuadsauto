@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { generateXLSX } from './xlsxGenerator';
 import { generatePythonScript } from './pythonScriptGenerator';
-import { getLocalDateString, getExpandedCreatives, getExpandedPosts } from './driveUtils';
+import { getLocalDateString, getExpandedCreatives, getExpandedPosts, normalizeIgHandle } from './driveUtils';
 
 export function getZipFilename(ngoName) {
   const date = getLocalDateString();
@@ -27,7 +27,7 @@ export function getSubmissionSummary(adRows) {
 
 // Bundles the XLSX + Python script (Drive ads) and a submission.json manifest into one ZIP
 // so the NGO only has to download or send one file. Existing-post ads live only in the manifest.
-export async function generateExportZip(ngoName, adRows) {
+export async function generateExportZip(ngoName, adRows, igHandle = '') {
   const date = getLocalDateString();
   const summary = getSubmissionSummary(adRows);
   const zip = new JSZip();
@@ -45,6 +45,7 @@ export async function generateExportZip(ngoName, adRows) {
   zip.file('submission.json', JSON.stringify({
     version: 1,
     ngoName,
+    instagramHandle: normalizeIgHandle(igHandle) || undefined, // the Partnership Ad creator (2026-12-15)
     submissionDate: date,
     mode: summary.mode,
     adCount: summary.adCount,
