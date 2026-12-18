@@ -69,7 +69,6 @@ function FolderCount({ creative, index, onUpdate }) {
         </label>
       </div>
       <p className="text-xs text-ink-soft mt-1.5 leading-relaxed">
-        {folder.status === 'error' && folder.error ? `${folder.error} ` : ''}
         Hanya file yang langsung ada di folder ini, tanpa sub-folder. Setiap file jadi 1 iklan, sesuai urutan nama di Drive.
       </p>
     </div>

@@ -36,13 +36,41 @@ export function normalizeLink(link) {
   return 'https://' + l.replace(/^\/+/, '');
 }
 
+function linkHost(l) {
+  try { return new URL(l).hostname.toLowerCase(); } catch { return ''; }
+}
+
 // 'empty' | 'post' | 'drive' | 'unknown'
+// Decided by the link's host, so a Google Docs, Forms or search link is not taken for a Drive file
+// (QA 2026-12-16: any google.com link passed as Drive).
 export function itemKind(link) {
   const l = normalizeLink(link);
   if (!l) return 'empty';
-  if (/(^|[/.])(instagram\.com|facebook\.com|fb\.com|fb\.watch)(\/|$)/i.test(l)) return 'post';
-  if (/(^|[/.])google\.com(\/|$)/i.test(l)) return 'drive';
+  const host = linkHost(l);
+  if (/(^|\.)(instagram\.com|facebook\.com|fb\.com|fb\.watch)$/.test(host)) return 'post';
+  if (host === 'drive.google.com' || host === 'drive.usercontent.google.com') return 'drive';
+  if (host === 'docs.google.com' && /^\/(uc|file\/d\/)/.test(new URL(l).pathname)) return 'drive';
   return 'unknown';
+}
+
+// A Google link that is not a Drive file or folder (Docs, Sheets, Forms, Slides, search).
+export function isGoogleNonDrive(link) {
+  const l = normalizeLink(link);
+  return /(^|\.)google\.com$/.test(linkHost(l)) && itemKind(l) !== 'drive';
+}
+
+// The Drive file or folder ID in a link, or null when the link is cut off.
+export function driveItemId(link) {
+  const m = (link || '').match(/\/(?:file\/d|folders)\/([A-Za-z0-9_-]{10,})/) || (link || '').match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  return m ? m[1] : null;
+}
+
+// Something typed in the Instagram field that is clearly another site's link (Facebook, TikTok, ...).
+export function isNonIgLink(raw) {
+  const r = (raw || '').trim();
+  // Only a real link (https:// or a domain followed by "/"): names like "penderma.id" are valid accounts.
+  if (!/^https?:\/\//i.test(r) && !/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(r)) return false;
+  return !/(^|[/.])instagram\.com(\/|$)/i.test(r.replace(/^https?:\/\//i, ''));
 }
 
 // Every Meta ad a card will create, in list order. Ads are numbered across the whole card
